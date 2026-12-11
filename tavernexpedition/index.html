@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no">
+    <title>酒馆远征</title>
+    <link rel="icon" type="image/png" href="TemplateData/favicon.png">
+    <link rel="stylesheet" href="TemplateData/style.css">
+  </head>
+  <body>
+    <!-- 画布容器：铺满窗口，宽高比夹在 16:10 到 21:9 之间，超出部分是黑边，居中 -->
+    <div id="te-stage">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+    </div>
+
+    <div id="te-loading">
+      <div class="te-loading-inner">
+        <div class="te-title" data-zh="酒馆远征" data-en="Tavern Expedition">酒馆远征</div>
+        <div class="te-subtitle" data-zh="死亡矿井" data-en="The Deadmines">死亡矿井</div>
+        <div class="te-bar"><div class="te-bar-fill" id="te-bar-fill"></div><div class="te-bar-shine"></div></div>
+        <div class="te-status" id="te-status" data-zh="正在推开酒馆的门……" data-en="Pushing open the tavern door...">正在推开酒馆的门……</div>
+        <div class="te-hint" id="te-hint"></div>
+      </div>
+    </div>
+
+    <div id="te-error" hidden>
+      <div class="te-error-box">
+        <div class="te-error-title" data-zh="载入失败" data-en="Failed to load">载入失败</div>
+        <div class="te-error-msg" id="te-error-msg"></div>
+        <button id="te-retry" data-zh="重新载入" data-en="Reload">重新载入</button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var lang = /^zh/i.test(navigator.language || "") ? "zh" : "en";
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+        document.querySelectorAll("[data-zh]").forEach(function (el) { el.textContent = el.getAttribute("data-" + lang); });
+
+        var hints = {
+          zh: ["攻击目标是随机的：嘲讽能替你挡刀。", "三张同名随从会合成一张金色随从。", "Boss 阶段之间有酒馆，记得针对下一阶段调整阵容。", "升本越早，后面的商店越强；但别饿死这一轮。"],
+          en: ["Attack targets are random: Taunt protects your key minions.", "Three copies of a minion combine into a Golden minion.", "There is a tavern between Boss phases: adjust for the next one.", "Upgrading your Tavern Tier pays off later, but don't lose the fight now."]
+        }[lang];
+        var hintEl = document.getElementById("te-hint"), hintIdx = Math.floor(Math.random() * hints.length);
+        function nextHint() { hintEl.textContent = hints[hintIdx++ % hints.length]; }
+        nextHint();
+        var hintTimer = setInterval(nextHint, 4500);
+
+        // 舞台尺寸：宽高比夹在 [16:10, 21:9]，在窗口里居中
+        var stage = document.getElementById("te-stage");
+        var MIN_ASPECT = 16 / 10, MAX_ASPECT = 21 / 9;
+        function fit() {
+          var w = window.innerWidth, h = window.innerHeight, a = w / h;
+          if (a > MAX_ASPECT) w = Math.round(h * MAX_ASPECT);
+          else if (a < MIN_ASPECT) h = Math.round(w / MIN_ASPECT);
+          stage.style.width = w + "px";
+          stage.style.height = h + "px";
+        }
+        window.addEventListener("resize", fit);
+        fit();
+
+        var canvas = document.getElementById("unity-canvas");
+        var fill = document.getElementById("te-bar-fill");
+        var status = document.getElementById("te-status");
+
+        function showError(msg) {
+          clearInterval(hintTimer);
+          document.getElementById("te-loading").style.display = "none";
+          document.getElementById("te-error-msg").textContent = String(msg);
+          document.getElementById("te-error").hidden = false;
+        }
+        document.getElementById("te-retry").onclick = function () { location.reload(); };
+
+        // Unity 的 WebGL 音频库在载入时给每条预载音频各 console.log 一次「not loaded yet」（浏览器还在异步解码，
+        // 解完引擎会自己重取时长）：264 条音频就刷 260 行，盖住真正的报错。只吞这一句，次数记在 window.teMutedAudioLogs。
+        var rawLog = console.log;
+        console.log = function (msg) {
+          if (msg === "Trying to get length of sound which is not loaded yet.") { window.teMutedAudioLogs = (window.teMutedAudioLogs || 0) + 1; return; }
+          return rawLog.apply(console, arguments);
+        };
+
+        var config = {
+          arguments: [],
+          dataUrl: "Build/WebGL.data.unityweb",
+          frameworkUrl: "Build/WebGL.framework.js.unityweb",
+          codeUrl: "Build/WebGL.wasm.unityweb",
+          streamingAssetsUrl: "StreamingAssets",
+          companyName: "Seven",
+          productName: "酒馆远征",
+          productVersion: "1.0",
+          showBanner: function (msg, type) { if (type === "error") showError(msg); else console.warn(msg); }
+        };
+
+        var script = document.createElement("script");
+        script.src = "Build/WebGL.loader.js";
+        script.onload = function () {
+          createUnityInstance(canvas, config, function (p) {
+            var pct = Math.round(p * 100);
+            fill.style.width = pct + "%";
+            status.textContent = (lang === "zh" ? (p < 0.9 ? "正在推开酒馆的门…… " : "鲍勃在擦杯子…… ") : (p < 0.9 ? "Pushing open the tavern door... " : "Bob is polishing glasses... ")) + pct + "%";
+          }).then(function (instance) {
+            window.unityInstance = instance;
+            fill.style.width = "100%";
+            clearInterval(hintTimer);
+            var loading = document.getElementById("te-loading");
+            loading.classList.add("te-done");
+            setTimeout(function () { loading.style.display = "none"; }, 600);
+            canvas.focus();
+          }).catch(showError);
+        };
+        script.onerror = function () { showError("Build/WebGL.loader.js"); };
+        document.body.appendChild(script);
+      })();
+    </script>
+  </body>
+</html>

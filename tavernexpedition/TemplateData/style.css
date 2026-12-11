@@ -1,0 +1,84 @@
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  background: #000; overflow: hidden;
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+}
+
+/* 画布舞台：JS 按窗口算宽高（16:10 到 21:9），这里只负责居中 */
+#te-stage {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  background: #000;
+}
+#unity-canvas { display: block; width: 100%; height: 100%; background: #000; outline: none; }
+
+/* 载入页 */
+#te-loading {
+  position: fixed; inset: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(0,0,0,0.85) 100%),
+    url("loading_bg.jpg") center / cover no-repeat, #0b0806;
+  transition: opacity 0.6s ease;
+}
+#te-loading.te-done { opacity: 0; pointer-events: none; }
+.te-loading-inner { width: min(640px, 80vw); text-align: center; }
+
+.te-title {
+  font-size: clamp(40px, 7vw, 84px); font-weight: 800; letter-spacing: 0.12em;
+  color: #f5d77a;
+  background: linear-gradient(180deg, #fff2b8 0%, #f2c94c 45%, #b07a1c 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 0 #3a2205) drop-shadow(0 0 18px rgba(255, 190, 60, 0.35));
+}
+html[lang="en"] .te-title { letter-spacing: 0.04em; }
+.te-subtitle {
+  margin-top: 4px; font-size: clamp(16px, 2.2vw, 26px); font-weight: 700;
+  color: #d9c7a0; letter-spacing: 0.5em; text-shadow: 0 2px 4px #000;
+}
+html[lang="en"] .te-subtitle { letter-spacing: 0.2em; }
+
+.te-bar {
+  position: relative; margin: 40px auto 0; height: 18px; width: 100%;
+  border-radius: 10px; overflow: hidden;
+  background: linear-gradient(180deg, #1a120c, #2b2018);
+  border: 2px solid #9c7a3c;
+  box-shadow: 0 0 0 2px #2a1b0a, 0 0 16px rgba(0,0,0,0.8), inset 0 2px 6px rgba(0,0,0,0.8);
+}
+.te-bar-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(180deg, #ffe58a 0%, #f2b632 50%, #c47a12 100%);
+  box-shadow: 0 0 12px rgba(255, 196, 60, 0.7);
+  transition: width 0.25s ease-out;
+}
+.te-bar-shine {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.25), rgba(255,255,255,0) 55%);
+  pointer-events: none;
+}
+.te-status { margin-top: 14px; font-size: 16px; color: #e8dcc0; text-shadow: 0 1px 3px #000; }
+.te-hint {
+  margin-top: 28px; min-height: 1.6em; font-size: 15px; color: #b9a98a;
+  font-style: italic; text-shadow: 0 1px 3px #000;
+}
+
+/* 载入失败 */
+#te-error {
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.85);
+}
+#te-error[hidden] { display: none; }
+.te-error-box {
+  max-width: 560px; padding: 28px 36px; text-align: center;
+  background: linear-gradient(180deg, #f1e2bd, #d8c08e);
+  border: 3px solid #7a5520; border-radius: 10px; color: #3a2410;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+}
+.te-error-title { font-size: 24px; font-weight: 800; margin-bottom: 10px; }
+.te-error-msg { font-size: 14px; word-break: break-word; margin-bottom: 18px; }
+#te-retry {
+  font: inherit; font-weight: 700; font-size: 16px; color: #3a2205; cursor: pointer;
+  padding: 8px 28px; border-radius: 18px; border: 2px solid #7a5520;
+  background: linear-gradient(180deg, #ffe58a, #e0a02a);
+}
